@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/config.php';
 require __DIR__ . '/layout.php';
+require_once __DIR__ . '/handle.php';
 start_session();
 
 if (!empty($_SESSION['user_id'])) {
@@ -16,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_ok()) {
         $errors[] = 'Your session expired. Please try again.';
     } else {
-        $username = trim((string) ($_POST['username'] ?? ''));
+        $username = make_handle((string) ($_POST['username'] ?? ''));   // "margot Robbie" becomes "margotRobbie"
         $email    = strtolower(trim((string) ($_POST['email'] ?? '')));
         $password = (string) ($_POST['password'] ?? '');
         $confirm  = (string) ($_POST['confirm'] ?? '');
@@ -46,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $taken = $pdo->prepare('SELECT 1 FROM users WHERE username = ?');
                 $taken->execute([$username]);
                 if ($taken->fetchColumn()) {
-                    $errors[] = 'That username is already taken. Please choose another.';
+                    $errors[] = 'The handle @' . $username . ' is already taken. Please choose another.';
                     throw new RuntimeException('taken');
                 }
 
@@ -88,7 +89,8 @@ page_head('Sign up');
     <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
 
     <label for="username">Username</label>
-    <input id="username" name="username" type="text" value="<?= e($username) ?>" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+" autocomplete="username">
+    <input id="username" name="username" type="text" value="<?= e($username) ?>" required maxlength="60" autocomplete="username" data-handle="handle-preview">
+    <div id="handle-preview" role="status" style="margin-top: 6px; min-height: 1.3em; opacity: 0.85; font-size: 0.9em;"></div>
 
     <label for="email">Email</label>
     <input id="email" name="email" type="email" value="<?= e($email) ?>" required maxlength="254" autocomplete="email">
@@ -103,4 +105,5 @@ page_head('Sign up');
 </form>
 
 <p style="text-align: center;">Already have an account? <a href="login.php">Log in</a></p>
+<script src="handle.js"></script>
 <?php page_foot();

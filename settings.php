@@ -3,6 +3,7 @@
 require __DIR__ . '/config.php';
 require __DIR__ . '/layout.php';
 require_once __DIR__ . '/media-lib.php';
+require_once __DIR__ . '/handle.php';
 start_session();
 
 if (empty($_SESSION['user_id'])) {
@@ -59,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             if ($action === 'username') {
                 $section = 'username';
-                $newName = trim((string) ($_POST['username'] ?? ''));
+                $newName = make_handle((string) ($_POST['username'] ?? ''));   // "margot Robbie" becomes "margotRobbie"
 
                 if (!preg_match('/^[A-Za-z0-9_]{3,30}$/', $newName)) {
                     $errors[] = 'Username must be 3-30 letters, numbers or underscores.';
@@ -175,7 +176,8 @@ page_head('Account settings');
     <input type="hidden" name="action" value="username">
 
     <label for="username">New username (currently @<?= e($user['username']) ?>)</label>
-    <input id="username" name="username" type="text" value="<?= $section === 'username' ? e($newName) : '' ?>" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+" autocomplete="off">
+    <input id="username" name="username" type="text" value="<?= $section === 'username' ? e($newName) : '' ?>" required maxlength="60" autocomplete="off" data-handle="handle-preview">
+    <div id="handle-preview" role="status" style="margin-top: 6px; min-height: 1.3em; opacity: 0.85; font-size: 0.9em;"></div>
 
     <label for="current-u">Your password</label>
     <input id="current-u" name="current" type="password" required autocomplete="current-password">
@@ -220,4 +222,5 @@ page_head('Account settings');
 </form>
 
 <p style="text-align: center;"><a href="user.php?u=<?= e(rawurlencode($user['username'])) ?>">Back to my profile</a></p>
+<script src="handle.js"></script>
 <?php page_foot();
